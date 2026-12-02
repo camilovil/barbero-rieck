@@ -1,14 +1,15 @@
 import type { Location, Service } from '@/types/booking'
 import { diaBA } from './format.ts'
 
-/* Precios vigentes desde el 19 de octubre de 2026: Corte $19.000, Corte y
-   barba $23.000, domicilio $45.000. Antes eran $17.000, $20.000 y $40.000.
+/* Precios vigentes desde el 2 de diciembre de 2026: Corte $22.000, Corte y
+   barba $26.000, domicilio $45.000. Antes (desde el 19 de octubre) eran
+   $19.000, $23.000 y $45.000.
    Los turnos ya reservados guardan su precio en el evento del calendario, así
    que Cobros sigue sumando lo que se cobró de verdad. */
 export const SERVICES: Record<Location, Service[]> = {
   local: [
-    { name: 'Corte', duration: 40, price: 19000 },
-    { name: 'Corte y barba', duration: 60, price: 23000 },
+    { name: 'Corte', duration: 40, price: 22000 },
+    { name: 'Corte y barba', duration: 60, price: 26000 },
   ],
   domicilio: [
     { name: 'Corte (incluye barba)', duration: 120, price: 45000 },

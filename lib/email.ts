@@ -1239,7 +1239,7 @@ export function previewEmails(): { id: string; nombre: string; asunto: string; h
   const dateShort = shortDate(fecha)
   const dateLong = capitalize(formatDate(fecha))
   const code = 'HO-4821'
-  const precio = money(19000)
+  const precio = money(22000)
 
   /* En el mail real el logo viaja adjunto y se referencia con cid:,
      que sólo resuelve dentro de un cliente de correo. Acá el iframe
@@ -1260,7 +1260,7 @@ export function previewEmails(): { id: string; nombre: string; asunto: string; h
       servicio: 'Corte — $16.000', modalidad: LOCATION_LABELS.local, direccion: '', nota: '', viatico: 0,
       start: at(11, 0), end: at(11, 40) },
     { id: 'a2', nombre: 'Nico F.', email: 'n@correo.com', whatsapp: '+5491100000002',
-      servicio: 'Corte y barba — $23.000', modalidad: LOCATION_LABELS.local, direccion: '', nota: '', viatico: 0,
+      servicio: 'Corte y barba — $26.000', modalidad: LOCATION_LABELS.local, direccion: '', nota: '', viatico: 0,
       start: at(12, 0), end: at(13, 0) },
     { id: 'a3', nombre: 'Emiliano V.', email: 'e@correo.com', whatsapp: '+5491100000003',
       servicio: 'Corte (incluye barba) — $45.000', modalidad: LOCATION_LABELS.domicilio,
