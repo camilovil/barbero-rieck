@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { TIME_SLOTS, BLOCKED_SLOTS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
+import { TIME_SLOTS, slotsDelDia, BLOCKED_SLOTS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
 import type { Location } from '@/types/booking'
 import { capitalize as upperFirst, toDateParam } from '@/lib/format'
 
@@ -52,7 +52,9 @@ export default function StepCalendar({ location, selectedDate, selectedTime, sen
   // grilla del mes queda detrás de este toggle, para fechas lejanas.
   const [showMonth, setShowMonth] = useState(false)
 
-  const slots = TIME_SLOTS[location]
+  /* La grilla depende del día: hay fechas con horario especial. Se toma la
+     fecha tal como la eligió la persona en el calendario. */
+  const slots = localDate ? slotsDelDia(toDateParam(localDate), location) : TIME_SLOTS[location]
 
   useEffect(() => {
     fetch('/api/blocked-dates?days=90')

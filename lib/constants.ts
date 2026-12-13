@@ -27,6 +27,33 @@ export const TIME_SLOTS: Record<Location, string[]> = {
 
 export const BLOCKED_SLOTS: string[] = []
 
+/* Días con otro horario. Pisan la grilla de TIME_SLOTS sólo ese día y sólo
+   para la modalidad que se nombra; la que no aparece sigue con la de siempre.
+
+   24 y 31 de diciembre de 2026: Santiago trabaja de 7 a 17, último turno a
+   las 16 (pedido del 13 de diciembre). A domicilio se sigue la cadencia de
+   hora y media hacia atrás desde las 8:30, así que arranca a las 7:00 y el
+   último sale a las 16:00. */
+const NOCHEBUENA_Y_FIN_DE_AÑO: Record<Location, string[]> = {
+  local: [
+    '07:00', '07:30', '08:00', '08:30', '09:00', '09:30',
+    '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
+    '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00',
+  ],
+  domicilio: ['07:00', '08:30', '10:00', '11:30', '13:00', '14:30', '16:00'],
+}
+
+export const HORARIOS_ESPECIALES: Record<string, Partial<Record<Location, string[]>>> = {
+  '2026-12-24': NOCHEBUENA_Y_FIN_DE_AÑO,
+  '2026-12-31': NOCHEBUENA_Y_FIN_DE_AÑO,
+}
+
+/** La grilla de un día puntual ("2026-12-24" o un Date de la agenda). */
+export function slotsDelDia(dia: string | Date, location: Location): string[] {
+  const ds = typeof dia === 'string' ? dia : diaBA(dia)
+  return HORARIOS_ESPECIALES[ds]?.[location] ?? TIME_SLOTS[location]
+}
+
 /* Las reglas de cuándo se puede tomar un turno, del lado del servidor.
    Vivían sólo en el calendario del navegador: los domingos y los días pasados
    se dibujaban deshabilitados y ahí terminaba todo. Un POST a mano —o una
@@ -48,9 +75,9 @@ export function motivoParaNoTomarlo(
   location: Location,
 ): string | null {
   if (Number.isNaN(date.getTime())) return 'Esa fecha no existe'
-  if (!TIME_SLOTS[location].includes(time)) return 'Ese horario no existe'
-
   const ds = diaBA(date)
+  if (!slotsDelDia(ds, location).includes(time)) return 'Ese horario no existe'
+
   // El mediodía: preguntar por el día de la semana lejos de los bordes.
   if (new Date(`${ds}T12:00:00-03:00`).getUTCDay() === 0) return 'Los domingos no hay turnos'
 

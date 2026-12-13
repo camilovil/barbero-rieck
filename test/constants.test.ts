@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   SERVICES,
   TIME_SLOTS,
+  HORARIOS_ESPECIALES,
+  slotsDelDia,
   ZONAS,
   DEPOSIT_PERCENT,
   depositAmount,
@@ -175,5 +177,47 @@ describe('cuándo se puede tomar un turno', () => {
 
   test('una fecha inválida no explota', () => {
     assert.equal(motivoParaNoTomarlo(new Date('nada'), '11:00', 'local'), 'Esa fecha no existe')
+  })
+})
+
+/* Los días con horario especial: pisan la grilla sólo ese día. */
+describe('horarios especiales', () => {
+  test('el 24 y el 31 de diciembre de 2026 van de 7 a 16 en el local', () => {
+    for (const ds of ['2026-12-24', '2026-12-31']) {
+      const local = slotsDelDia(ds, 'local')
+      assert.equal(local[0], '07:00')
+      assert.equal(local[local.length - 1], '16:00')
+      const dom = slotsDelDia(ds, 'domicilio')
+      assert.equal(dom[0], '07:00')
+      assert.equal(dom[dom.length - 1], '16:00')
+    }
+  })
+
+  test('un día cualquiera sigue con la grilla de siempre', () => {
+    assert.deepEqual(slotsDelDia('2026-12-23', 'local'), TIME_SLOTS.local)
+    assert.deepEqual(slotsDelDia('2026-12-23', 'domicilio'), TIME_SLOTS.domicilio)
+  })
+
+  test('las grillas especiales están ordenadas, sin repetidos y con forma HH:MM', () => {
+    for (const grillas of Object.values(HORARIOS_ESPECIALES)) {
+      for (const slots of Object.values(grillas)) {
+        assert.equal(new Set(slots).size, slots.length)
+        assert.deepEqual(slots, [...slots].sort())
+        for (const s of slots) assert.match(s, /^([01]\d|2[0-3]):[0-5]\d$/)
+      }
+    }
+  })
+
+  test('el 24 se puede tomar a las 7 y no a las 17', () => {
+    const nochebuena = new Date('2026-12-24T12:00:00-03:00')
+    const ahora = Date.now
+    Date.now = () => new Date('2026-12-01T00:00:00-03:00').getTime()
+    try {
+      assert.equal(motivoParaNoTomarlo(nochebuena, '07:00', 'local'), null)
+      assert.equal(motivoParaNoTomarlo(nochebuena, '17:00', 'local'), 'Ese horario no existe')
+      assert.equal(motivoParaNoTomarlo(nochebuena, '16:30', 'local'), 'Ese horario no existe')
+    } finally {
+      Date.now = ahora
+    }
   })
 })

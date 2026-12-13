@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDayAvailability, expirePendingEvents } from '@/lib/googleCalendar'
 import { isDepositEnabled } from '@/lib/flags'
-import { BLOCKED_SLOTS, TIME_SLOTS } from '@/lib/constants'
+import { BLOCKED_SLOTS, slotsDelDia } from '@/lib/constants'
 import { diaDeAgenda } from '@/lib/format'
 import { slotsPasados } from '@/lib/agenda'
 import type { Location } from '@/types/booking'
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     const dia = await getDayAvailability(date, location)
 
     if (dia.dayBlocked) {
-      return NextResponse.json({ blocked: TIME_SLOTS[location], dayBlocked: true })
+      return NextResponse.json({ blocked: slotsDelDia(date, location), dayBlocked: true })
     }
 
     // Los estáticos son horarios que nunca se venden (almuerzo, etc.)

@@ -7,7 +7,7 @@ import type { BookingEvent } from '@/lib/googleCalendar'
 import type { MesCobrado, ResumenIngresos } from '@/lib/ingresos'
 import ThemeToggle from '@/components/ThemeToggle'
 import TurnoTracker from '@/components/TurnoTracker'
-import { TIME_SLOTS, LOCATION_LABELS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
+import { slotsDelDia, LOCATION_LABELS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
 import {
   capitalize as upperFirst,
   diaBA,
@@ -1624,7 +1624,7 @@ export default function AdminDashboard() {
                 </div>
               ) : (
                 <div className="slot-grid" role="group" aria-labelledby="nuevo-horario" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-                  {TIME_SLOTS[isDomicilio(editing.modalidad) ? 'domicilio' : 'local'].map(slot => {
+                  {slotsDelDia(editDate, isDomicilio(editing.modalidad) ? 'domicilio' : 'local').map(slot => {
                     const isOccupied = editBlockedSlots.includes(slot)
                     const isSelected = editTime === slot
                     return (

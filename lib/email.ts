@@ -21,7 +21,7 @@ import {
   INSTAGRAM_URL,
   LOCATION_LABELS,
   SERVICES,
-  TIME_SLOTS,
+  slotsDelDia,
 } from './constants'
 import { datosDeTransferencia, linkDeComprobante, mensajeDeComprobante } from './transferencia'
 import { getAppUrl } from './url'
@@ -1117,8 +1117,9 @@ function buildDailySummaryHtml(events: BookingEvent[], date: Date, logoSrc?: str
      entre 40 y 120 min y contar turnos sueltos la subestimaría. */
   const minutosOcupados = ordenados.reduce(
     (sum, e) => sum + (new Date(e.end).getTime() - new Date(e.start).getTime()) / 60000, 0)
-  const primero = TIME_SLOTS.local[0]
-  const ultimo = TIME_SLOTS.local[TIME_SLOTS.local.length - 1]
+  const grilla = slotsDelDia(date, 'local')
+  const primero = grilla[0]
+  const ultimo = grilla[grilla.length - 1]
   const minutosJornada =
     (Number(ultimo.slice(0, 2)) * 60 + Number(ultimo.slice(3)) + 30) -
     (Number(primero.slice(0, 2)) * 60 + Number(primero.slice(3)))
@@ -1137,7 +1138,7 @@ function buildDailySummaryHtml(events: BookingEvent[], date: Date, logoSrc?: str
   const jornadaDesde = ocupados.length ? Math.min(...ocupados.map(o => o.desde)) : 0
   const jornadaHasta = ocupados.length ? Math.max(...ocupados.map(o => o.hasta)) : 0
   const huecos = ordenados.length >= 2
-    ? TIME_SLOTS.local.filter(slot => {
+    ? grilla.filter(slot => {
         const m = min(slot)
         if (m < jornadaDesde || m >= jornadaHasta) return false
         return !ocupados.some(o => m >= o.desde && m < o.hasta)

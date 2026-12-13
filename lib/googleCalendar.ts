@@ -1,7 +1,7 @@
 import { google } from 'googleapis'
 import type { calendar_v3 } from 'googleapis'
 import type { BookingState } from '@/types/booking'
-import { TIME_SLOTS, LOCATION_LABELS, DEPOSIT_HOLD_MINUTES, depositAmount, viaticoDeBarrio, zonaDeBarrio } from './constants'
+import { slotsDelDia, LOCATION_LABELS, DEPOSIT_HOLD_MINUTES, depositAmount, viaticoDeBarrio, zonaDeBarrio } from './constants'
 import { diaBA, hhmm, nombreServicio, precioServicio, sumarDias } from './format'
 import { icsUid, instanteDeTurno } from './ics'
 import { sendExpiredHoldEmail } from './email'
@@ -666,7 +666,7 @@ export async function getDayAvailability(date: Date, location: Location): Promis
   const items = await eventosDelDia(date)
 
   if (items.some(e => e.summary === 'BLOQUEADO' && e.start?.date)) {
-    return { dayBlocked: true, blocked: TIME_SLOTS[location] }
+    return { dayBlocked: true, blocked: slotsDelDia(date, location) }
   }
 
   /* Un turno y una franja bloqueada tapan un horario por el mismo motivo:
