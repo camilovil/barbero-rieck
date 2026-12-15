@@ -4,9 +4,14 @@ import { SERVICES, TIME_SLOTS } from '@/lib/constants'
 import styles from './Portada.module.css'
 import SunsetBrand from './SunsetBrand'
 import Academia from './Academia'
+import { PLANES_ACADEMIA } from '@/lib/academia'
 
 /* Portada de campaña. Precios y horarios vienen del catálogo real;
    todos los llamados a reservar abren el flujo existente. */
+/* El precio más bajo de la academia, sacado de los planes para que no
+   quede un número viejo acá cuando cambien. */
+const PRECIO_DESDE = Math.min(...PLANES_ACADEMIA.map(p => Number(p.precio.replace(/\D/g, ''))))
+
 export default function Portada() {
   const servicios = [
     ...SERVICES.local.map(s => ({ ...s, donde: 'En el studio' })),
@@ -43,9 +48,24 @@ export default function Portada() {
               Reservar mi turno
             </Link>
             <p className={styles.ctaNote}>Sin cuenta. Sin vueltas. A tu estilo.</p>
-            <a href="#academia" className={styles.academyLink}>
-              <span className={styles.academyTag}>Nuevo</span>
-              Aprendé barbería con Santi
+            <a href="#academia" className={styles.academy}>
+              <span className={styles.academyIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 9 12 4 2 9l10 5 10-5Z" />
+                  <path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5" />
+                  <path d="M22 9v6" />
+                </svg>
+              </span>
+              <span className={styles.academyText}>
+                <span className={styles.academyEyebrow}><b>Nuevo</b> Barber Höhle Academy</span>
+                <span className={styles.academyTitle}>Aprendé barbería con Santi</span>
+                <span className={styles.academyMeta}><span className={styles.academyMetaLong}>Cursos y masterclass · d</span><span className={styles.academyMetaShort}>D</span>esde USD {PRECIO_DESDE}</span>
+              </span>
+              <span className={styles.academyArrow} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
+              </span>
             </a>
           </div>
           <div className={styles.sceneCaption}>

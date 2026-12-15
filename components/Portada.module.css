@@ -339,38 +339,105 @@
   text-decoration: none;
 }
 
-.academyLink {
-  display: inline-flex;
+.academy {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin-top: 18px;
-  padding: 0 16px 0 6px;
-  border: 1px solid rgb(255 244 230 / 22%);
-  border-radius: 999px;
-  background: rgb(22 17 34 / 55%);
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 30px;
+  padding: 12px 14px 12px 12px;
+  border: 1px solid rgb(255 244 230 / 18%);
+  border-radius: 10px;
+  background: rgb(22 17 34 / 62%);
   color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
   text-decoration: none;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 160ms, background-color 160ms;
 }
 
-.academyTag {
-  padding: 5px 9px;
-  border-radius: 999px;
-  background: var(--sunset-mint);
-  color: var(--on-primary);
+.academyIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: rgb(181 228 208 / 14%);
+  color: var(--sunset-mint);
+}
+
+.academyText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.academyEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-meta);
   font-family: var(--font-mono);
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .1em;
+  letter-spacing: .12em;
   text-transform: uppercase;
 }
 
+.academyEyebrow b {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--sunset-mint);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.academyTitle {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.3;
+}
+
+.academyMeta {
+  color: var(--sunset-peach);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.academy:active {
+  scale: .98;
+}
+
+.academyMetaShort {
+  display: none;
+}
+
+.academyArrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: 10px;
+  border: 1px solid rgb(255 244 230 / 22%);
+  border-radius: 50%;
+  transition: transform 160ms, background-color 160ms, color 160ms, border-color 160ms;
+}
+
 @media (hover: hover) {
-  .academyLink:hover {
-    border-color: var(--sunset-pink);
+  .academy:hover {
+    border-color: rgb(255 172 209 / 60%);
+    background-color: rgb(22 17 34 / 78%);
+  }
+
+  .academy:hover .academyArrow {
+    transform: translateY(2px);
+    border-color: transparent;
+    background: var(--sunset-pink);
+    color: var(--on-primary);
   }
 
   .navLink:hover, .heroFoot a:hover {
@@ -488,6 +555,44 @@
   .ctaNote {
     font-size: 10px;
     margin-top: 12px;
+  }
+
+  /* En el teléfono ocupa el mismo ancho que el botón principal: los dos
+     bordes alineados se leen como un bloque, y la flecha queda al costado,
+     donde va el pulgar. */
+  .academy {
+    width: 100%;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 10px 12px 10px 10px;
+  }
+
+  .academyIcon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .academyEyebrow {
+    font-size: 8.5px;
+    letter-spacing: .1em;
+  }
+
+  .academyTitle {
+    font-size: 13px;
+  }
+
+  .academyMetaLong {
+    display: none;
+  }
+
+  .academyMetaShort {
+    display: inline;
+  }
+
+  .academyArrow {
+    width: 30px;
+    height: 30px;
+    margin-left: auto;
   }
 
   .heroFoot {
