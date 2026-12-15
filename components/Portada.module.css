@@ -339,7 +339,40 @@
   text-decoration: none;
 }
 
+.academyLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 16px 0 6px;
+  border: 1px solid rgb(255 244 230 / 22%);
+  border-radius: 999px;
+  background: rgb(22 17 34 / 55%);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+}
+
+.academyTag {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--sunset-mint);
+  color: var(--on-primary);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
 @media (hover: hover) {
+  .academyLink:hover {
+    border-color: var(--sunset-pink);
+  }
+
   .navLink:hover, .heroFoot a:hover {
     color: var(--sunset-pink);
   }

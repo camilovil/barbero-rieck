@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { SERVICES, TIME_SLOTS } from '@/lib/constants'
 import styles from './Portada.module.css'
 import SunsetBrand from './SunsetBrand'
+import Academia from './Academia'
 
 /* Portada de campaña. Precios y horarios vienen del catálogo real;
    todos los llamados a reservar abren el flujo existente. */
@@ -24,6 +25,7 @@ export default function Portada() {
           </Link>
           <nav className={styles.nav} aria-label="Navegación principal">
             <a href="#servicios" className={styles.navLink}>Servicios</a>
+            <a href="#academia" className={styles.navLink}>Academia</a>
             <a href="#la-casa" className={styles.navLink}>La casa</a>
             <Link href="/reservar" className={styles.navCta}>Pedir turno</Link>
           </nav>
@@ -41,6 +43,10 @@ export default function Portada() {
               Reservar mi turno
             </Link>
             <p className={styles.ctaNote}>Sin cuenta. Sin vueltas. A tu estilo.</p>
+            <a href="#academia" className={styles.academyLink}>
+              <span className={styles.academyTag}>Nuevo</span>
+              Aprendé barbería con Santi
+            </a>
           </div>
           <div className={styles.sceneCaption}>
             <span className={styles.sceneLine} aria-hidden="true" />
@@ -87,6 +93,8 @@ export default function Portada() {
           <Link href="/reservar" className="btn-cta">Elegir mi turno</Link>
         </div>
       </section>
+
+      <Academia />
     </main>
   )
 }
