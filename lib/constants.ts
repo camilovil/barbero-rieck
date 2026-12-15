@@ -43,7 +43,18 @@ const NOCHEBUENA_Y_FIN_DE_AÑO: Record<Location, string[]> = {
   domicilio: ['07:00', '08:30', '10:00', '11:30', '13:00', '14:30', '16:00'],
 }
 
+/* Viernes 18 de diciembre de 2026: se recibe el hermano de Santiago y sólo
+   atiende de 9 a 12 (pedido del 15 de diciembre). Mismo criterio que arriba:
+   el último turno del local sale a las 11 y termina a las 12. A domicilio un
+   turno ocupa dos horas, así que entran el de las 9 y el de las 10, y tomar
+   uno tapa el otro. */
+const VIERNES_18_DE_DICIEMBRE: Record<Location, string[]> = {
+  local: ['09:00', '09:30', '10:00', '10:30', '11:00'],
+  domicilio: ['09:00', '10:00'],
+}
+
 export const HORARIOS_ESPECIALES: Record<string, Partial<Record<Location, string[]>>> = {
+  '2026-12-18': VIERNES_18_DE_DICIEMBRE,
   '2026-12-24': NOCHEBUENA_Y_FIN_DE_AÑO,
   '2026-12-31': NOCHEBUENA_Y_FIN_DE_AÑO,
 }

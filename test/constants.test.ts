@@ -193,6 +193,11 @@ describe('horarios especiales', () => {
     }
   })
 
+  test('el viernes 18 de diciembre de 2026 sólo hay turnos de 9 a 12', () => {
+    assert.deepEqual(slotsDelDia('2026-12-18', 'local'), ['09:00', '09:30', '10:00', '10:30', '11:00'])
+    assert.deepEqual(slotsDelDia('2026-12-18', 'domicilio'), ['09:00', '10:00'])
+  })
+
   test('un día cualquiera sigue con la grilla de siempre', () => {
     assert.deepEqual(slotsDelDia('2026-12-23', 'local'), TIME_SLOTS.local)
     assert.deepEqual(slotsDelDia('2026-12-23', 'domicilio'), TIME_SLOTS.domicilio)
