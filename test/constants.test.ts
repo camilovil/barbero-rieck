@@ -198,9 +198,18 @@ describe('horarios especiales', () => {
     assert.deepEqual(slotsDelDia('2026-12-18', 'domicilio'), ['09:00', '10:00'])
   })
 
+  test('el 23 y el 30 de diciembre de 2026 el local llega hasta las 19', () => {
+    for (const ds of ['2026-12-23', '2026-12-30']) {
+      const local = slotsDelDia(ds, 'local')
+      assert.equal(local[0], TIME_SLOTS.local[0])
+      assert.equal(local[local.length - 1], '19:00')
+      assert.deepEqual(slotsDelDia(ds, 'domicilio'), TIME_SLOTS.domicilio)
+    }
+  })
+
   test('un día cualquiera sigue con la grilla de siempre', () => {
-    assert.deepEqual(slotsDelDia('2026-12-23', 'local'), TIME_SLOTS.local)
-    assert.deepEqual(slotsDelDia('2026-12-23', 'domicilio'), TIME_SLOTS.domicilio)
+    assert.deepEqual(slotsDelDia('2026-12-22', 'local'), TIME_SLOTS.local)
+    assert.deepEqual(slotsDelDia('2026-12-22', 'domicilio'), TIME_SLOTS.domicilio)
   })
 
   test('las grillas especiales están ordenadas, sin repetidos y con forma HH:MM', () => {

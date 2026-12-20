@@ -53,8 +53,17 @@ const VIERNES_18_DE_DICIEMBRE: Record<Location, string[]> = {
   domicilio: ['09:00', '10:00'],
 }
 
+/* 23 y 30 de diciembre de 2026: Santiago estira la tarde en el local y el
+   último turno sale a las 19 (pedido del 19 de diciembre). La mañana arranca
+   como siempre. A domicilio no se toca: su grilla ya llega hasta las 20. */
+const VISPERAS_DE_FIESTAS: Partial<Record<Location, string[]>> = {
+  local: [...TIME_SLOTS.local, '19:00'],
+}
+
 export const HORARIOS_ESPECIALES: Record<string, Partial<Record<Location, string[]>>> = {
   '2026-12-18': VIERNES_18_DE_DICIEMBRE,
+  '2026-12-23': VISPERAS_DE_FIESTAS,
+  '2026-12-30': VISPERAS_DE_FIESTAS,
   '2026-12-24': NOCHEBUENA_Y_FIN_DE_AÑO,
   '2026-12-31': NOCHEBUENA_Y_FIN_DE_AÑO,
 }
