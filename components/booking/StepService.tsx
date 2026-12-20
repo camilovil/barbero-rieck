@@ -5,14 +5,16 @@ import type { Location, Service } from '@/types/booking'
 
 interface Props {
   location: Location
+  /** Con el precio vigente; sin esto, los de base. */
+  services?: Service[]
   selected: Service | null
   senaActiva?: boolean
   viaticoActivo?: boolean
   onSelect: (s: Service) => void
 }
 
-export default function StepService({ location, selected, senaActiva = false, viaticoActivo = false, onSelect }: Props) {
-  const services = SERVICES[location]
+export default function StepService({ location, services: serviciosVigentes, selected, senaActiva = false, viaticoActivo = false, onSelect }: Props) {
+  const services = serviciosVigentes ?? SERVICES[location]
 
   return (
     <div className="step-enter">

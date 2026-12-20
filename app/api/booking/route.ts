@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createCalendarEvent, motivoDeLaAgenda, expirePendingEvents } from '@/lib/googleCalendar'
+import { createCalendarEvent, motivoDeLaAgenda, expirePendingEvents, getCatalogo } from '@/lib/googleCalendar'
 import { sendBookingEmails, sendDepositInstructionsEmail } from '@/lib/email'
 import { isDepositEnabled } from '@/lib/flags'
-import { depositAmount, motivoParaNoTomarlo, SERVICES } from '@/lib/constants'
+import { depositAmount, motivoParaNoTomarlo, serviciosDe } from '@/lib/constants'
 import { diaDeAgenda } from '@/lib/format'
 import type { BookingState, Location } from '@/types/booking'
 
@@ -34,11 +34,14 @@ export async function POST(req: NextRequest) {
        con eso se busca en el catálogo. El precio y la duración que se
        guardan son los del servidor. */
     const location: Location = booking.location === 'domicilio' ? 'domicilio' : 'local'
-    const delCatalogo = SERVICES[location].find(s => s.name === booking.service?.name)
+    /* El catálogo es el vigente: el precio que Santiago haya puesto desde el
+       panel y el horario especial del día, si lo tiene. */
+    const { precios, especiales } = await getCatalogo()
+    const delCatalogo = serviciosDe(location, precios).find(s => s.name === booking.service?.name)
     if (!delCatalogo) {
       return NextResponse.json({ error: 'Ese servicio no existe' }, { status: 400 })
     }
-    const rechazo = motivoParaNoTomarlo(booking.date, booking.time, location)
+    const rechazo = motivoParaNoTomarlo(booking.date, booking.time, location, especiales)
     if (rechazo) {
       return NextResponse.json({ error: rechazo }, { status: 400 })
     }
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
        tuvieran la pantalla abierta a la misma hora para que las dos se
        llevaran el mismo turno— y va acá, contra el calendario, y no en la
        grilla que dibujó el navegador hace cinco minutos. */
-    const ocupada = await motivoDeLaAgenda(booking.date, booking.time, location)
+    const ocupada = await motivoDeLaAgenda(booking.date, booking.time, location, { especiales })
     if (ocupada) {
       return NextResponse.json({ error: ocupada }, { status: 409 })
     }

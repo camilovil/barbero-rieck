@@ -3,7 +3,12 @@ import assert from 'node:assert/strict'
 import {
   SERVICES,
   TIME_SLOTS,
-  HORARIOS_ESPECIALES,
+  HORARIOS_ESPECIALES_BASE,
+  SERVICES as SERVICIOS_BASE,
+  serviciosDe,
+  slotsDeFranja,
+  problemaConPrecios,
+  problemaConHorario,
   slotsDelDia,
   ZONAS,
   DEPOSIT_PERCENT,
@@ -213,8 +218,8 @@ describe('horarios especiales', () => {
   })
 
   test('las grillas especiales están ordenadas, sin repetidos y con forma HH:MM', () => {
-    for (const grillas of Object.values(HORARIOS_ESPECIALES)) {
-      for (const slots of Object.values(grillas)) {
+    for (const fecha of Object.keys(HORARIOS_ESPECIALES_BASE)) {
+      for (const slots of [slotsDelDia(fecha, 'local'), slotsDelDia(fecha, 'domicilio')]) {
         assert.equal(new Set(slots).size, slots.length)
         assert.deepEqual(slots, [...slots].sort())
         for (const s of slots) assert.match(s, /^([01]\d|2[0-3]):[0-5]\d$/)
@@ -233,5 +238,77 @@ describe('horarios especiales', () => {
     } finally {
       Date.now = ahora
     }
+  })
+})
+
+/* Lo que Santiago cambia desde Ajustes. Las funciones reciben lo guardado
+   como parámetro; acá se prueba que lo guardado pise a la base y que la
+   ruta no acepte nada que rompa la reserva o la seña. */
+describe('ajustes del panel: horarios', () => {
+  test('una franja del local da un turno cada media hora, con las dos puntas', () => {
+    assert.deepEqual(slotsDeFranja('local', { desde: '09:00', hasta: '11:00' }), ['09:00', '09:30', '10:00', '10:30', '11:00'])
+  })
+
+  test('a domicilio se usan los horarios de siempre que caen adentro, más las puntas', () => {
+    assert.deepEqual(slotsDeFranja('domicilio', { desde: '07:00', hasta: '16:00' }),
+      ['07:00', '08:30', '10:00', '11:30', '13:00', '14:30', '16:00'])
+    assert.deepEqual(slotsDeFranja('domicilio', { desde: '09:00', hasta: '10:00' }), ['09:00', '10:00'])
+  })
+
+  test('una franja al revés no da turnos', () => {
+    assert.deepEqual(slotsDeFranja('local', { desde: '12:00', hasta: '09:00' }), [])
+  })
+
+  test('lo guardado en el panel pisa a la base, y un día que no está queda normal', () => {
+    const guardado = { '2027-01-05': { local: { desde: '08:00', hasta: '09:00' } } }
+    assert.deepEqual(slotsDelDia('2027-01-05', 'local', guardado), ['08:00', '08:30', '09:00'])
+    assert.deepEqual(slotsDelDia('2027-01-05', 'domicilio', guardado), TIME_SLOTS.domicilio)
+    // Con lo guardado, los días de base que no están ahí vuelven a lo normal.
+    assert.deepEqual(slotsDelDia('2026-12-24', 'local', guardado), TIME_SLOTS.local)
+  })
+
+  test('la validación del turno usa el horario guardado', () => {
+    const guardado = { '2027-01-05': { local: { desde: '08:00', hasta: '09:00' } } }
+    const dia = new Date('2027-01-05T12:00:00-03:00')
+    assert.equal(motivoParaNoTomarlo(dia, '08:30', 'local', guardado), null)
+    assert.equal(motivoParaNoTomarlo(dia, '11:00', 'local', guardado), 'Ese horario no existe')
+  })
+
+  test('se rechaza lo que no se puede guardar', () => {
+    const f = { local: { desde: '09:00', hasta: '12:00' } }
+    assert.equal(problemaConHorario('2027-01-05', f), null)
+    assert.match(problemaConHorario('2027-01-03', f) ?? '', /domingos/)
+    assert.match(problemaConHorario('2027-13-40', f) ?? '', /no existe/)
+    assert.match(problemaConHorario('2027-01-05', { local: { desde: '12:00', hasta: '09:00' } }) ?? '', /antes que el primero/)
+    assert.match(problemaConHorario('2027-01-05', { local: { desde: '09:15', hasta: '12:00' } }) ?? '', /en punto o y media/)
+    assert.match(problemaConHorario('2027-01-05', {}) ?? '', /Elegí/)
+    assert.match(problemaConHorario('2027-01-05', { sucursal: { desde: '09:00', hasta: '10:00' } }) ?? '', /desconocida/)
+  })
+})
+
+describe('ajustes del panel: precios', () => {
+  test('sin precios guardados rigen los de base', () => {
+    assert.deepEqual(serviciosDe('local'), SERVICIOS_BASE.local)
+  })
+
+  test('un precio guardado pisa sólo a su servicio', () => {
+    const local = serviciosDe('local', { local: { Corte: 25000 } })
+    assert.equal(local.find(s => s.name === 'Corte')?.price, 25000)
+    assert.equal(local.find(s => s.name === 'Corte y barba')?.price, SERVICIOS_BASE.local[1].price)
+    assert.equal(local.find(s => s.name === 'Corte')?.duration, SERVICIOS_BASE.local[0].duration)
+  })
+
+  test('un precio guardado roto no se usa', () => {
+    const local = serviciosDe('local', { local: { Corte: 0 } })
+    assert.equal(local[0].price, SERVICIOS_BASE.local[0].price)
+  })
+
+  test('se rechaza lo que dejaría la seña en cero o no existe', () => {
+    assert.equal(problemaConPrecios({ local: { Corte: 25000 }, domicilio: { 'Corte (incluye barba)': 50000 } }), null)
+    assert.match(problemaConPrecios({ local: { Corte: 0 } }) ?? '', /entre/)
+    assert.match(problemaConPrecios({ local: { Corte: 25000.5 } }) ?? '', /entero/)
+    assert.match(problemaConPrecios({ local: { Corte: '25000' } }) ?? '', /entero/)
+    assert.match(problemaConPrecios({ local: { Tintura: 25000 } }) ?? '', /no es un servicio/)
+    assert.match(problemaConPrecios(null) ?? '', /Faltan/)
   })
 })

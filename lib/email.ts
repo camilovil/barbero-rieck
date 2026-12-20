@@ -1104,7 +1104,7 @@ export async function sendRescheduleEmails(opts: {
  * para que se lea sin abrir, y los huecos van marcados porque son
  * lo único accionable.
  */
-function buildDailySummaryHtml(events: BookingEvent[], date: Date, logoSrc?: string): string {
+function buildDailySummaryHtml(events: BookingEvent[], date: Date, logoSrc?: string, grillaDelDia?: string[]): string {
   const ink = LIGHT
   const dateLong = capitalize(formatDate(date))
 
@@ -1117,7 +1117,9 @@ function buildDailySummaryHtml(events: BookingEvent[], date: Date, logoSrc?: str
      entre 40 y 120 min y contar turnos sueltos la subestimaría. */
   const minutosOcupados = ordenados.reduce(
     (sum, e) => sum + (new Date(e.end).getTime() - new Date(e.start).getTime()) / 60000, 0)
-  const grilla = slotsDelDia(date, 'local')
+  /* La grilla del local ese día: la que manda el cron, con el horario
+     especial que haya cargado Santiago, o la de base si no llega ninguna. */
+  const grilla = grillaDelDia?.length ? grillaDelDia : slotsDelDia(date, 'local')
   const primero = grilla[0]
   const ultimo = grilla[grilla.length - 1]
   const minutosJornada =
@@ -1213,7 +1215,7 @@ function buildDailySummaryHtml(events: BookingEvent[], date: Date, logoSrc?: str
   return html
 }
 
-export async function sendDailySummaryEmail(events: BookingEvent[], date: Date): Promise<void> {
+export async function sendDailySummaryEmail(events: BookingEvent[], date: Date, grillaDelDia?: string[]): Promise<void> {
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD || !process.env.SANTIAGO_EMAIL) return
 
   const previsto = events.reduce((sum, e) => sum + priceOf(e.servicio) + e.viatico, 0)
@@ -1222,7 +1224,7 @@ export async function sendDailySummaryEmail(events: BookingEvent[], date: Date):
     from: FROM(),
     to: process.env.SANTIAGO_EMAIL,
     subject: `${shortDate(date)} · ${events.length} ${events.length === 1 ? 'turno' : 'turnos'} · ${money(previsto)} previstos`,
-    html: buildDailySummaryHtml(events, date),
+    html: buildDailySummaryHtml(events, date, undefined, grillaDelDia),
     attachments: logoAttachment(),
   })
 }

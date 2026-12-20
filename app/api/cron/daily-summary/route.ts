@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getEventsForDate } from '@/lib/googleCalendar'
+import { getEventsForDate, getCatalogo } from '@/lib/googleCalendar'
+import { slotsDelDia } from '@/lib/constants'
 import { sendDailySummaryEmail } from '@/lib/email'
 import { hoyEnBA } from '@/lib/format'
 
@@ -19,7 +20,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ skipped: true, reason: 'SANTIAGO_EMAIL not set' })
     }
 
-    await sendDailySummaryEmail(events, today)
+    const { especiales } = await getCatalogo()
+    await sendDailySummaryEmail(events, today, slotsDelDia(today, 'local', especiales))
 
     return NextResponse.json({ success: true, turnos: events.length, date: today.toDateString() })
   } catch (err) {

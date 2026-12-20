@@ -6,7 +6,7 @@
  * probarlo sin credenciales, que es la parte que decide si dos personas se
  * llevan el mismo turno. */
 
-import { slotsDelDia } from './constants.ts'
+import { slotsDelDia, type HorariosEspeciales } from './constants.ts'
 import { diaBA } from './format.ts'
 import type { Location } from '@/types/booking'
 
@@ -25,8 +25,13 @@ export function inicioDeSlot(date: Date, time: string): Date {
    datos y recién al confirmar le decían que ya había pasado. Mismo criterio
    que esa respuesta (motivoParaNoTomarlo): un horario pasó cuando su
    comienzo quedó atrás. */
-export function slotsPasados(date: Date, location: Location, ahora = new Date()): string[] {
-  return slotsDelDia(date, location).filter((time) => inicioDeSlot(date, time) < ahora)
+export function slotsPasados(
+  date: Date,
+  location: Location,
+  ahora = new Date(),
+  especiales?: HorariosEspeciales,
+): string[] {
+  return slotsDelDia(date, location, especiales).filter((time) => inicioDeSlot(date, time) < ahora)
 }
 
 /* Cuánto ocupa un turno según la modalidad. No es la duración del servicio:
@@ -39,12 +44,13 @@ export function slotsPisados(
   date: Date,
   location: Location,
   ocupado: Ocupado[],
+  especiales?: HorariosEspeciales,
 ): string[] {
   if (ocupado.length === 0) return []
 
   const slotDurationMs = OCUPA_MIN[location] * 60 * 1000
 
-  return slotsDelDia(date, location).filter((time) => {
+  return slotsDelDia(date, location, especiales).filter((time) => {
     const slotStart = inicioDeSlot(date, time)
     const slotEnd = new Date(slotStart.getTime() + slotDurationMs)
 

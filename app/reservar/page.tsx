@@ -4,6 +4,8 @@ import SunsetFooter from '@/components/SunsetFooter'
 import FondoCueva from '@/components/FondoCueva'
 import { isDepositEnabled, isViaticoEnabled } from '@/lib/flags'
 import SunsetTheme from '@/components/SunsetTheme'
+import { getCatalogo } from '@/lib/googleCalendar'
+import { serviciosDe } from '@/lib/constants'
 
 interface Props {
   searchParams: Promise<{ modalidad?: string; servicio?: string }>
@@ -16,6 +18,10 @@ export default async function Reservar({ searchParams }: Props) {
   const initialLocation =
     params.modalidad === 'domicilio' ? 'domicilio' : params.modalidad === 'local' ? 'local' : null
   const initialServicio = params.servicio ?? null
+  /* Los precios se resuelven acá, en el servidor, y bajan armados: el
+     navegador no lee la configuración del panel. */
+  const { precios } = await getCatalogo()
+  const servicios = { local: serviciosDe('local', precios), domicilio: serviciosDe('domicilio', precios) }
 
   return (
     <SunsetTheme>
@@ -45,6 +51,7 @@ export default async function Reservar({ searchParams }: Props) {
               <BookingFlow
                 initialLocation={initialLocation}
                 initialServicio={initialServicio}
+                servicios={servicios}
                 senaActiva={isDepositEnabled()}
                 viaticoActivo={isViaticoEnabled()}
               />

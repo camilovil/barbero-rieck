@@ -19,16 +19,23 @@ interface Props {
   senaActiva?: boolean
   /** Con el viático activo se pide el barrio y se cobra el traslado. */
   viaticoActivo?: boolean
+  /** Los servicios con el precio vigente, resueltos en el servidor. Sin
+      esto, los de base. */
+  servicios?: Record<Location, Service[]>
 }
 
-function buildInitialState(initialLocation: Location | null, initialServicio: string | null): BookingState {
+function buildInitialState(
+  initialLocation: Location | null,
+  initialServicio: string | null,
+  servicios: Record<Location, Service[]> = SERVICES,
+): BookingState {
   const location = initialLocation
   let service: Service | null = null
   let step = 1
 
   if (location) {
     step = 2
-    const services = SERVICES[location]
+    const services = servicios[location]
     if (initialServicio) {
       const slug = initialServicio.toLowerCase()
       const match = services.find(s =>
@@ -60,8 +67,8 @@ function canAdvance(state: BookingState, viaticoActivo: boolean): boolean {
   }
 }
 
-export default function BookingFlow({ initialLocation = null, initialServicio = null, senaActiva = false, viaticoActivo = false }: Props) {
-  const [state, setState] = useState<BookingState>(() => buildInitialState(initialLocation, initialServicio))
+export default function BookingFlow({ initialLocation = null, initialServicio = null, senaActiva = false, viaticoActivo = false, servicios = SERVICES }: Props) {
+  const [state, setState] = useState<BookingState>(() => buildInitialState(initialLocation, initialServicio, servicios))
   const [loading, setLoading] = useState(false)
   const [redirigiendo, setRedirigiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -137,7 +144,7 @@ export default function BookingFlow({ initialLocation = null, initialServicio = 
   }
 
   function reset() {
-    setState(buildInitialState(null, null))
+    setState(buildInitialState(null, null, servicios))
     setConfirmed(false)
     setEventId(null)
   }
@@ -197,6 +204,7 @@ export default function BookingFlow({ initialLocation = null, initialServicio = 
         {state.step === 2 && state.location && (
           <StepService
             location={state.location}
+            services={servicios[state.location]}
             selected={state.service}
             senaActiva={senaActiva}
             viaticoActivo={viaticoActivo}

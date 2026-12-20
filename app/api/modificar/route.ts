@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCalendarEvent, deleteCalendarEvent, createCalendarEvent, motivoDeLaAgenda } from '@/lib/googleCalendar'
+import { getCalendarEvent, deleteCalendarEvent, createCalendarEvent, motivoDeLaAgenda, getCatalogo } from '@/lib/googleCalendar'
 import { sendRescheduleEmails } from '@/lib/email'
 import { CANCELLATION_MIN_HOURS, motivoParaNoTomarlo } from '@/lib/constants'
 import type { BookingState } from '@/types/booking'
@@ -96,7 +96,8 @@ export async function POST(req: NextRequest) {
        mes pasado — con un link de mail, que es público para quien lo tenga. */
     const dia = diaDeAgenda(newDate)
     const modalidad = isLocal ? 'local' : 'domicilio'
-    const rechazo = motivoParaNoTomarlo(dia, newTime, modalidad)
+    const { especiales } = await getCatalogo()
+    const rechazo = motivoParaNoTomarlo(dia, newTime, modalidad, especiales)
     if (rechazo) {
       return NextResponse.json({ error: rechazo }, { status: 400 })
     }
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
        link se podía mover el turno a un día que Santiago cerró por
        vacaciones, o encima de otro turno. El propio turno no cuenta —si no,
        moverlo de 18:30 a 18:00 chocaría contra sí mismo—. */
-    const ocupada = await motivoDeLaAgenda(dia, newTime, modalidad, { ignorarEventId: eventId })
+    const ocupada = await motivoDeLaAgenda(dia, newTime, modalidad, { ignorarEventId: eventId, especiales })
     if (ocupada) {
       return NextResponse.json({ error: ocupada }, { status: 409 })
     }

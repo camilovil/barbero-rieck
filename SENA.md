@@ -185,9 +185,10 @@ número: cambiar el plazo no deja seis pantallas mintiendo.
   arreglo `ZONAS`, y en ningún otro lado.
 - **Al que no está en la lista no lo dejamos afuera.** Elige «No está mi
   barrio», reserva igual, y en el calendario queda `Viático: A CONVENIR`.
-- **Los precios** son $22.000 el corte, $26.000 corte y barba y $45.000 a
-  domicilio desde el 2 de diciembre de 2026 (antes $19.000, $23.000 y $45.000).
-  Viven en `lib/constants.ts`, arreglo `SERVICES`.
+- **Los precios** los cambia Santiago desde el panel (Ajustes → Precios). Se
+  guardan en el evento de configuración del calendario; los de base, que
+  rigen mientras no guarde nada, son $22.000 el corte, $26.000 corte y barba y
+  $45.000 a domicilio, en `lib/constants.ts`, arreglo `SERVICES`.
 
 ## Dónde está cada cosa
 

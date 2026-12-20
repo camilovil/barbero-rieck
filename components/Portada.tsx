@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { SERVICES, TIME_SLOTS } from '@/lib/constants'
+import { serviciosDe, TIME_SLOTS } from '@/lib/constants'
+import { getCatalogo } from '@/lib/googleCalendar'
 import styles from './Portada.module.css'
 import SunsetBrand from './SunsetBrand'
 import Academia from './Academia'
@@ -12,10 +13,12 @@ import { PLANES_ACADEMIA } from '@/lib/academia'
    quede un número viejo acá cuando cambien. */
 const PRECIO_DESDE = Math.min(...PLANES_ACADEMIA.map(p => Number(p.precio.replace(/\D/g, ''))))
 
-export default function Portada() {
+export default async function Portada() {
+  // Los precios vigentes: los que Santiago puso desde el panel, o los de base.
+  const { precios } = await getCatalogo()
   const servicios = [
-    ...SERVICES.local.map(s => ({ ...s, donde: 'En el studio' })),
-    ...SERVICES.domicilio.map(s => ({ ...s, donde: 'A domicilio' })),
+    ...serviciosDe('local', precios).map(s => ({ ...s, donde: 'En el studio' })),
+    ...serviciosDe('domicilio', precios).map(s => ({ ...s, donde: 'A domicilio' })),
   ]
 
   return (

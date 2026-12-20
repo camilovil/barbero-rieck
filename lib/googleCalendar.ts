@@ -1,7 +1,7 @@
 import { google } from 'googleapis'
 import type { calendar_v3 } from 'googleapis'
 import type { BookingState } from '@/types/booking'
-import { slotsDelDia, LOCATION_LABELS, DEPOSIT_HOLD_MINUTES, depositAmount, viaticoDeBarrio, zonaDeBarrio } from './constants'
+import { slotsDelDia, HORARIOS_ESPECIALES_BASE, type HorariosEspeciales, type Precios, LOCATION_LABELS, DEPOSIT_HOLD_MINUTES, depositAmount, viaticoDeBarrio, zonaDeBarrio } from './constants'
 import { diaBA, hhmm, nombreServicio, precioServicio, sumarDias } from './format'
 import { icsUid, instanteDeTurno } from './ics'
 import { sendExpiredHoldEmail } from './email'
@@ -492,6 +492,9 @@ const CONFIG_SUMMARY = '🔧 BARBERIA_CONFIG'
 
 export interface AppSettings {
   maxDailyBookings: number
+  /** Lo que Santiago cambió desde Ajustes. Sin la clave, rige lo de base. */
+  precios?: Precios
+  horariosEspeciales?: HorariosEspeciales
 }
 
 const DEFAULT_SETTINGS: AppSettings = { maxDailyBookings: 8 }
@@ -508,20 +511,33 @@ async function getConfigEventId(calendar: ReturnType<typeof google.calendar>): P
   return res.data.items?.[0]?.id ?? null
 }
 
+/* Para escribir hay que haber leído de verdad. `getSettings` se traga el
+   error y devuelve lo de base, que para mostrar está bien; pero si se
+   guardara encima de eso, una lectura fallida borraría los precios y los
+   horarios que Santiago cargó. Las rutas que guardan usan ésta, que tira. */
+export async function getSettingsParaEscribir(): Promise<AppSettings> {
+  if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_CALENDAR_ID) {
+    throw new Error('Google Calendar no está configurado')
+  }
+  const calendar = google.calendar({ version: 'v3', auth: getAuth() })
+  const id = await getConfigEventId(calendar)
+  if (!id) return DEFAULT_SETTINGS
+  const ev = await calendar.events.get({ calendarId: process.env.GOOGLE_CALENDAR_ID!, eventId: id })
+  return { ...DEFAULT_SETTINGS, ...JSON.parse(ev.data.description ?? '{}') }
+}
+
 export async function getSettings(): Promise<AppSettings> {
   if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_CALENDAR_ID) return DEFAULT_SETTINGS
   try {
-    const calendar = google.calendar({ version: 'v3', auth: getAuth() })
-    const id = await getConfigEventId(calendar)
-    if (!id) return DEFAULT_SETTINGS
-    const ev = await calendar.events.get({ calendarId: process.env.GOOGLE_CALENDAR_ID!, eventId: id })
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(ev.data.description ?? '{}') }
-  } catch {
+    return await getSettingsParaEscribir()
+  } catch (err) {
+    console.error('[settings] no se pudo leer la configuración:', err)
     return DEFAULT_SETTINGS
   }
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
+  catalogoCache = null
   const calendar = google.calendar({ version: 'v3', auth: getAuth() })
   const description = JSON.stringify(settings)
   const existingId = await getConfigEventId(calendar)
@@ -543,6 +559,33 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
       },
     })
   }
+}
+
+/* ─── El catálogo vigente: precios y horarios especiales ──────────
+ *
+ * Lo leen la portada, la reserva, la grilla de horarios y las rutas que
+ * validan. Leerlo cuesta dos viajes a Google, y la grilla se refresca cada
+ * treinta segundos por cada persona que la tiene abierta, así que se guarda
+ * un rato en memoria. Al guardar desde el panel se descarta en el acto en
+ * esa instancia; las demás instancias de Vercel lo ven, como mucho, cuando
+ * vence el rato (CATALOGO_TTL_MS). */
+export interface Catalogo {
+  precios?: Precios
+  especiales: HorariosEspeciales
+}
+
+const CATALOGO_TTL_MS = 30_000
+let catalogoCache: { valor: Catalogo; vence: number } | null = null
+
+export async function getCatalogo(): Promise<Catalogo> {
+  if (catalogoCache && catalogoCache.vence > Date.now()) return catalogoCache.valor
+  const settings = await getSettings()
+  const valor: Catalogo = {
+    precios: settings.precios,
+    especiales: settings.horariosEspeciales ?? HORARIOS_ESPECIALES_BASE,
+  }
+  catalogoCache = { valor, vence: Date.now() + CATALOGO_TTL_MS }
+  return valor
 }
 
 // ─── Blocked dates ────────────────────────────────────────────────────────────
@@ -658,7 +701,11 @@ export interface DisponibilidadDia {
 }
 
 /** Todo lo que la pantalla de horarios necesita, en un solo viaje. */
-export async function getDayAvailability(date: Date, location: Location): Promise<DisponibilidadDia> {
+export async function getDayAvailability(
+  date: Date,
+  location: Location,
+  especiales?: HorariosEspeciales,
+): Promise<DisponibilidadDia> {
   if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_CALENDAR_ID) {
     return { dayBlocked: false, blocked: [] }
   }
@@ -666,7 +713,7 @@ export async function getDayAvailability(date: Date, location: Location): Promis
   const items = await eventosDelDia(date)
 
   if (items.some(e => e.summary === 'BLOQUEADO' && e.start?.date)) {
-    return { dayBlocked: true, blocked: slotsDelDia(date, location) }
+    return { dayBlocked: true, blocked: slotsDelDia(date, location, especiales) }
   }
 
   /* Un turno y una franja bloqueada tapan un horario por el mismo motivo:
@@ -675,7 +722,7 @@ export async function getDayAvailability(date: Date, location: Location): Promis
     .filter(e => e.start?.dateTime && (e.summary?.includes('✂️') || e.summary === 'BLOQUEADO'))
     .map(e => ({ start: e.start!.dateTime!, end: e.end?.dateTime ?? e.start!.dateTime! }))
 
-  return { dayBlocked: false, blocked: slotsPisados(date, location, ocupado) }
+  return { dayBlocked: false, blocked: slotsPisados(date, location, ocupado, especiales) }
 }
 
 /* ─── Lo que la agenda contesta antes de escribir ──────────────────
@@ -696,7 +743,7 @@ export async function motivoDeLaAgenda(
   date: Date,
   time: string,
   location: Location,
-  opts: { ignorarEventId?: string } = {},
+  opts: { ignorarEventId?: string; especiales?: HorariosEspeciales } = {},
 ): Promise<string | null> {
   if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_CALENDAR_ID) return null
 
@@ -715,7 +762,7 @@ export async function motivoDeLaAgenda(
     .filter(e => e.start?.dateTime && (e.summary?.includes('✂️') || e.summary === 'BLOQUEADO'))
     .map(e => ({ start: e.start!.dateTime!, end: e.end?.dateTime ?? e.start!.dateTime! }))
 
-  if (slotsPisados(date, location, ocupado).includes(time)) {
+  if (slotsPisados(date, location, ocupado, opts.especiales).includes(time)) {
     return 'Ese horario ya está tomado'
   }
 

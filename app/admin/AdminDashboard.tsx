@@ -7,7 +7,8 @@ import type { BookingEvent } from '@/lib/googleCalendar'
 import type { MesCobrado, ResumenIngresos } from '@/lib/ingresos'
 import ThemeToggle from '@/components/ThemeToggle'
 import TurnoTracker from '@/components/TurnoTracker'
-import { slotsDelDia, LOCATION_LABELS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
+import AjustesCatalogo from './AjustesCatalogo'
+import { TIME_SLOTS, LOCATION_LABELS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
 import {
   capitalize as upperFirst,
   diaBA,
@@ -184,6 +185,8 @@ export default function AdminDashboard() {
   const [editTime, setEditTime] = useState('')
   const [saving, setSaving] = useState(false)
   const [editBlockedSlots, setEditBlockedSlots] = useState<string[]>([])
+  /* La grilla del día elegido, con el horario especial si lo tiene. */
+  const [editSlots, setEditSlots] = useState<string[]>(TIME_SLOTS.local)
   const [loadingEditSlots, setLoadingEditSlots] = useState(false)
   const [editError, setEditError] = useState('')
 
@@ -430,8 +433,11 @@ export default function AdminDashboard() {
     setLoadingEditSlots(true)
     fetch(`/api/availability?date=${dateStr}&location=${loc}`)
       .then(r => r.json())
-      .then(data => setEditBlockedSlots(data.blocked ?? []))
-      .catch(() => setEditBlockedSlots([]))
+      .then(data => {
+        setEditSlots(Array.isArray(data.slots) ? data.slots : TIME_SLOTS[loc])
+        setEditBlockedSlots(data.blocked ?? [])
+      })
+      .catch(() => { setEditSlots(TIME_SLOTS[loc]); setEditBlockedSlots([]) })
       .finally(() => setLoadingEditSlots(false))
   }
 
@@ -1145,6 +1151,9 @@ export default function AdminDashboard() {
               </p>
             </section>
 
+            {/* ─── Precios y horarios especiales ─── */}
+            <AjustesCatalogo avisar={setStatus} />
+
             {/* ─── Días bloqueados ───
                 Bloquear es lo que se viene a hacer acá, así que el
                 formulario está a la vista. Lo que se pliega es la lista de
@@ -1624,7 +1633,7 @@ export default function AdminDashboard() {
                 </div>
               ) : (
                 <div className="slot-grid" role="group" aria-labelledby="nuevo-horario" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
-                  {slotsDelDia(editDate, isDomicilio(editing.modalidad) ? 'domicilio' : 'local').map(slot => {
+                  {editSlots.map(slot => {
                     const isOccupied = editBlockedSlots.includes(slot)
                     const isSelected = editTime === slot
                     return (

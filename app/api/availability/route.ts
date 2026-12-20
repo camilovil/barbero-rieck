@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getDayAvailability, expirePendingEvents } from '@/lib/googleCalendar'
+import { getDayAvailability, expirePendingEvents, getCatalogo } from '@/lib/googleCalendar'
 import { isDepositEnabled } from '@/lib/flags'
 import { BLOCKED_SLOTS, slotsDelDia } from '@/lib/constants'
 import { diaDeAgenda } from '@/lib/format'
@@ -20,7 +20,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Fecha inválida' }, { status: 400 })
   }
 
-  const pasados = slotsPasados(date, location)
+  /* La grilla del día viaja en la respuesta: puede tener un horario
+     especial que Santiago cargó desde el panel, y el navegador no tiene
+     forma de saberlo por su cuenta. */
+  const { especiales } = await getCatalogo()
+  const slots = slotsDelDia(date, location, especiales)
+  const pasados = slotsPasados(date, location, new Date(), especiales)
 
   try {
     /* Primero soltamos los turnos sin seña que se vencieron, para que el
@@ -35,19 +40,19 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const dia = await getDayAvailability(date, location)
+    const dia = await getDayAvailability(date, location, especiales)
 
     if (dia.dayBlocked) {
-      return NextResponse.json({ blocked: slotsDelDia(date, location), dayBlocked: true })
+      return NextResponse.json({ slots, blocked: slots, dayBlocked: true })
     }
 
     // Los estáticos son horarios que nunca se venden (almuerzo, etc.)
     const blocked = Array.from(new Set([...BLOCKED_SLOTS, ...pasados, ...dia.blocked]))
-    return NextResponse.json({ blocked })
+    return NextResponse.json({ slots, blocked })
   } catch (err) {
     console.error('[api/availability] error:', err)
     /* Sin Google no sabemos qué está tomado, pero lo que ya pasó no depende
        de Google: eso se tapa igual. */
-    return NextResponse.json({ blocked: Array.from(new Set([...BLOCKED_SLOTS, ...pasados])) })
+    return NextResponse.json({ slots, blocked: Array.from(new Set([...BLOCKED_SLOTS, ...pasados])) })
   }
 }

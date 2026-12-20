@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { TIME_SLOTS, slotsDelDia, BLOCKED_SLOTS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
+import { useState, useEffect, useRef } from 'react'
+import { TIME_SLOTS, BLOCKED_SLOTS, DEPOSIT_HOLD_LABEL } from '@/lib/constants'
 import type { Location } from '@/types/booking'
 import { capitalize as upperFirst, toDateParam } from '@/lib/format'
 
@@ -52,9 +52,10 @@ export default function StepCalendar({ location, selectedDate, selectedTime, sen
   // grilla del mes queda detrás de este toggle, para fechas lejanas.
   const [showMonth, setShowMonth] = useState(false)
 
-  /* La grilla depende del día: hay fechas con horario especial. Se toma la
-     fecha tal como la eligió la persona en el calendario. */
-  const slots = localDate ? slotsDelDia(toDateParam(localDate), location) : TIME_SLOTS[location]
+  /* La grilla depende del día: Santiago carga horarios especiales desde el
+     panel, y eso sólo lo sabe el servidor. Llega con la disponibilidad;
+     hasta entonces se muestra el esqueleto con la cantidad de siempre. */
+  const [slots, setSlots] = useState<string[]>(TIME_SLOTS[location])
 
   useEffect(() => {
     fetch('/api/blocked-dates?days=90')
@@ -64,13 +65,22 @@ export default function StepCalendar({ location, selectedDate, selectedTime, sen
   }, [])
 
   // Fetch availability — se llama al seleccionar fecha, al hacer foco y cada 30s
+  /* Ahora la respuesta trae la grilla entera, no sólo lo tapado: si dos
+     días se tocan seguido y el primero contesta último, pintaría la grilla
+     del día equivocado. Sólo se aplica la respuesta del pedido más nuevo. */
+  const ultimoPedido = useRef(0)
   function fetchSlots(date: Date, isBackground = false) {
     if (!isBackground) setLoadingSlots(true)
+    const pedido = ++ultimoPedido.current
     fetch(`/api/availability?date=${toDateParam(date)}&location=${location}`)
       .then(r => r.json())
-      .then(data => setBlockedSlots(data.blocked ?? BLOCKED_SLOTS))
+      .then(data => {
+        if (pedido !== ultimoPedido.current) return
+        setSlots(Array.isArray(data.slots) ? data.slots : TIME_SLOTS[location])
+        setBlockedSlots(data.blocked ?? BLOCKED_SLOTS)
+      })
       .catch(() => {})
-      .finally(() => { if (!isBackground) setLoadingSlots(false) })
+      .finally(() => { if (!isBackground && pedido === ultimoPedido.current) setLoadingSlots(false) })
   }
 
   useEffect(() => {
